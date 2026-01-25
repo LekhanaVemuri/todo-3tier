@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lekhana's Todo App</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: #fff9b1;
+      width: 360px;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    h2 {
+      margin-top: 0;
+      text-align: center;
+    }
+
+    .input-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    input {
+      flex: 1;
+      padding: 8px;
+      border-radius: 4px;
+      border: 1px solid #aaa;
+    }
+
+    button.add {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #f1c40f;
+      font-weight: bold;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      background: #e9c766;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .actions span {
+      cursor: pointer;
+      margin-left: 8px;
+      font-size: 16px;
+    }
+
+    .edit {
+      color: #444;
+    }
+
+    .delete {
+      color: red;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+    <h2>Lekhana's Todo App</h2>
+
+    <div class="input-box">
+      <input id="taskInput" placeholder="Add new task" />
+      <button class="add" onclick="addTodo()">+</button>
+    </div>
+
+    <ul id="todoList"></ul>
+  </div>
+
+  <script>
+    /* ✅ NGINX REVERSE PROXY FIX
+       Browser → Nginx → Backend
+    */
+    const API = "/api/todos";
+
+    async function fetchTodos() {
+      try {
+        const res = await fetch(API);
+        const todos = await res.json();
+
+        const list = document.getElementById("todoList");
+        list.innerHTML = "";
+
+        todos.forEach(todo => {
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <span>${todo.title}</span>
+            <div class="actions">
+              <span class="edit" onclick="editTodo(${todo.id}, '${todo.title.replace(/'/g, "\\'")}')">✏️</span>
+              <span class="delete" onclick="deleteTodo(${todo.id})">❌</span>
+            </div>
+          `;
+          list.appendChild(li);
+        });
+      } catch (err) {
+        console.error("Failed to fetch todos", err);
+      }
+    }
+
+    async function addTodo() {
+      const input = document.getElementById("taskInput");
+      if (!input.value.trim()) return;
+
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: input.value })
+      });
+
+      input.value = "";
+      fetchTodos();
+    }
+
+    async function deleteTodo(id) {
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+      fetchTodos();
+    }
+
+    async function editTodo(id, oldTitle) {
+      const newTitle = prompt("Edit task:", oldTitle);
+      if (!newTitle || !newTitle.trim()) return;
+
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newTitle })
+      });
+
+      fetchTodos();
+    }
+
+    fetchTodos();
+  </script>
+
+</body>
+</html>
+
